@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P2P Master Pro | Enterprise Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #0b0f1a; 
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.1) 0px, transparent 50%);
+            color: #cbd5e1;
+        }
+        .glass-card { 
+            background: rgba(17, 24, 39, 0.7); 
+            backdrop-filter: blur(12px); 
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+        }
+        .input-premium { 
+            background: rgba(15, 23, 42, 0.6); 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            color: white; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .input-premium:focus { 
+            border-color: #818cf8; 
+            box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.1);
+            background: rgba(15, 23, 42, 0.9);
+            outline: none;
+        }
+        .btn-gradient {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            transition: all 0.2s ease;
+        }
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px rgba(99, 102, 241, 0.4);
+            filter: brightness(1.1);
+        }
+        .stat-icon {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <nav class="border-b border-white/5 bg-slate-950/40 sticky top-0 z-50 backdrop-blur-xl">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i class="ph-fill ph-chart-line-up text-white text-xl"></i>
+                </div>
+                <div>
+                    <span class="font-extrabold text-white text-xl tracking-tight block leading-none">P2P MASTER</span>
+                    <span class="text-[10px] text-indigo-400 font-bold tracking-[0.2em] uppercase">Control Panel v2.5</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button onclick="exportarJSON()" class="p-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-700 text-slate-300 border border-white/5 transition-all" title="Backup JSON">
+                    <i class="ph ph-database text-lg"></i>
+                </button>
+                <label class="p-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-700 text-slate-300 border border-white/5 transition-all cursor-pointer" title="Importar">
+                    <i class="ph ph-upload-simple text-lg"></i>
+                    <input type="file" class="hidden" accept=".json" onchange="importarJSON(event)">
+                </label>
+                <button onclick="exportarPDF()" class="btn-gradient px-5 py-2.5 rounded-xl text-white text-sm font-bold flex items-center gap-2">
+                    <i class="ph-bold ph-file-pdf"></i> PDF
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 mt-10">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+            <div class="glass-card rounded-3xl p-6 relative overflow-hidden group">
+                <div class="absolute right-[-10px] top-[-10px] text-indigo-500/10 group-hover:scale-110 transition-transform duration-500">
+                    <i class="ph-fill ph-wallet size-24"></i>
+                </div>
+                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-2">Capital en Inventario</p>
+                <div class="flex items-baseline gap-2">
+                    <h2 id="display-balance" class="text-3xl font-extrabold text-white">0.00</h2>
+                    <span class="text-indigo-400 font-bold text-sm">USDT</span>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="stat-icon w-10 h-10 rounded-xl flex items-center justify-center text-emerald-400">
+                        <i class="ph-bold ph-trend-up"></i>
+                    </div>
+                    <span id="display-margin" class="text-xs font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-400">0.00%</span>
+                </div>
+                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Margen de Ganancia</p>
+                <h2 class="text-2xl font-bold text-white mt-1">Rentabilidad</h2>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6">
+                <div class="stat-icon w-10 h-10 rounded-xl flex items-center justify-center text-blue-400 mb-4">
+                    <i class="ph-bold ph-arrow-down-left"></i>
+                </div>
+                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Costo Prom. Compra</p>
+                <h2 id="display-buy-avg" class="text-2xl font-bold text-white mt-1">0.00</h2>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6">
+                <div class="stat-icon w-10 h-10 rounded-xl flex items-center justify-center text-purple-400 mb-4">
+                    <i class="ph-bold ph-arrow-up-right"></i>
+                </div>
+                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Precio Prom. Venta</p>
+                <h2 id="display-sell-avg" class="text-2xl font-bold text-white mt-1">0.00</h2>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <div class="lg:col-span-4">
+                <div class="glass-card rounded-3xl p-8 sticky top-28">
+                    <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                        <span class="w-2 h-6 bg-indigo-500 rounded-full"></span>
+                        Nuevo Registro
+                    </h2>
+                    <form id="tradeForm" class="space-y-5">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase ml-1 mb-1.5">Fecha</label>
+                                <input type="date" id="input-fecha" class="input-premium w-full rounded-xl p-3 text-sm" required>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase ml-1 mb-1.5">Ejecución</label>
+                                <select id="input-ejecucion" class="input-premium w-full rounded-xl p-3 text-sm">
+                                    <option value="Total">Total</option>
+                                    <option value="Parcial">Parcial</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase ml-1 mb-1.5">Plataforma</label>
+                                <input type="text" id="input-plataforma" placeholder="Binance, OKX..." class="input-premium w-full rounded-xl p-3 text-sm" required>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase ml-1 mb-1.5">Tipo</label>
+                                <select id="input-tipo" class="input-premium w-full rounded-xl p-3 text-sm font-bold">
+                                    <option value="Compra">🟢 Compra</option>
+                                    <option value="Venta">🔴 Venta</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase ml-1 mb-1.5">Método de Pago / Banco</label>
+                            <input type="text" id="input-pago" placeholder="Banesco, Pago Móvil, Zinli..." class="input-premium w-full rounded-xl p-3 text-sm" required>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase ml-1 mb-1.5">Monto USDT</label>
+                                <input type="number" step="0.01" id="input-cantidad" class="input-premium w-full rounded-xl p-3 text-sm" placeholder="0.00" required>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase ml-1 mb-1.5">Monto Fíat Total</label>
+                                <input type="number" step="0.01" id="input-fiat" class="input-premium w-full rounded-xl p-3 text-sm" placeholder="0.00" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full btn-gradient text-white font-bold py-4 rounded-2xl shadow-xl flex justify-center items-center gap-2 mt-4">
+                            <i class="ph-bold ph-plus"></i> Guardar Operación
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8 space-y-8">
+                <div class="glass-card rounded-3xl p-6 h-[280px]">
+                    <canvas id="mainChart"></canvas>
+                </div>
+
+                <div class="glass-card rounded-3xl overflow-hidden">
+                    <div class="px-8 py-6 border-b border-white/5 bg-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+                        <h2 class="text-sm font-bold text-white uppercase tracking-widest">Historial Detallado</h2>
+                        <div class="relative w-full md:w-72">
+                            <i class="ph ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                            <input type="text" id="filterInput" onkeyup="cargarDatos()" placeholder="Filtrar por banco o plataforma..." class="input-premium w-full rounded-xl pl-12 pr-4 py-2 text-xs">
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-[10px] text-slate-500 uppercase tracking-tighter bg-slate-900/40">
+                                <tr>
+                                    <th class="px-6 py-4">Fecha</th>
+                                    <th class="px-6 py-4">Detalle / Pago</th>
+                                    <th class="px-6 py-4">Tipo</th>
+                                    <th class="px-6 py-4 text-right">Cantidad USDT</th>
+                                    <th class="px-6 py-4 text-right">Monto Fíat</th>
+                                    <th class="px-6 py-4 text-right">Tasa</th>
+                                    <th class="px-6 py-4 text-center"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body" class="divide-y divide-white/5">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="flex justify-center">
+                    <button onclick="borrarTodo()" class="text-[10px] font-bold text-rose-500/50 hover:text-rose-500 uppercase tracking-widest transition-colors flex items-center gap-2">
+                        <i class="ph ph-warning"></i> Eliminar todos los registros permanentemente
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const DB_KEY = 'p2p_master_pro_db_v2_5';
+        let myChart = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('input-fecha').valueAsDate = new Date();
+            cargarDatos();
+        });
+
+        document.getElementById('tradeForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const reg = {
+                id: Date.now(),
+                fecha: document.getElementById('input-fecha').value,
+                ejecucion: document.getElementById('input-ejecucion').value,
+                plataforma: document.getElementById('input-plataforma').value,
+                pago: document.getElementById('input-pago').value,
+                tipo: document.getElementById('input-tipo').value,
+                cantidad: parseFloat(document.getElementById('input-cantidad').value),
+                fiat: parseFloat(document.getElementById('input-fiat').value)
+            };
+            const datos = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+            datos.push(reg);
+            localStorage.setItem(DB_KEY, JSON.stringify(datos));
+            e.target.reset();
+            document.getElementById('input-fecha').valueAsDate = new Date();
+            cargarDatos();
+        });
+
+        function cargarDatos() {
+            const registros = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+            const filtro = document.getElementById('filterInput').value.toLowerCase();
+            registros.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+
+            const tableBody = document.getElementById('tabla-body');
+            tableBody.innerHTML = '';
+            
+            let balance = 0, volC = 0, volV = 0, fiatC = 0, fiatV = 0;
+            let labelsG = [], dataG = [];
+
+            registros.forEach(reg => {
+                const esC = reg.tipo === 'Compra';
+                if (esC) { balance += reg.cantidad; volC += reg.cantidad; fiatC += reg.fiat; }
+                else { balance -= reg.cantidad; volV += reg.cantidad; fiatV += reg.fiat; }
+                
+                labelsG.push(reg.fecha);
+                dataG.push(balance);
+
+                if (reg.plataforma.toLowerCase().includes(filtro) || reg.pago.toLowerCase().includes(filtro)) {
+                    const row = document.createElement('tr');
+                    row.className = "group hover:bg-white/[0.02] transition-colors";
+                    row.innerHTML = `
+                        <td class="px-6 py-5">
+                            <span class="text-[10px] font-bold text-slate-500">${reg.fecha}</span>
+                        </td>
+                        <td class="px-6 py-5">
+                            <div class="flex flex-col">
+                                <span class="font-bold text-white text-sm">${reg.plataforma}</span>
+                                <span class="text-[10px] text-slate-500 uppercase tracking-wide">${reg.pago}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-1.5 h-1.5 rounded-full ${esC ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+                                <span class="${esC ? 'text-emerald-400' : 'text-rose-400'} font-bold text-[10px] uppercase tracking-widest">${reg.tipo}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-5 text-right">
+                            <div class="flex flex-col">
+                                <span class="font-mono text-white font-bold text-sm">${reg.cantidad.toFixed(2)}</span>
+                                <span class="text-[8px] text-indigo-400 uppercase font-bold">USDT</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-5 text-right">
+                            <div class="flex flex-col">
+                                <span class="font-mono text-slate-300 font-semibold text-sm">${reg.fiat.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+                                <span class="text-[8px] text-slate-500 uppercase font-bold">Fíat</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-5 text-right">
+                            <span class="font-mono text-slate-400 text-xs">${(reg.fiat/reg.cantidad).toFixed(2)}</span>
+                        </td>
+                        <td class="px-6 py-5 text-center">
+                            <button onclick="borrar(${reg.id})" class="opacity-0 group-hover:opacity-100 p-2 text-slate-600 hover:text-rose-500 transition-all">
+                                <i class="ph ph-trash-simple text-lg"></i>
+                            </button>
+                        </td>
+                    `;
+                    tableBody.prepend(row);
+                }
+            });
+
+            // Actualizar Dash
+            document.getElementById('display-balance').innerText = balance.toLocaleString(undefined, {minimumFractionDigits: 2});
+            const tC = volC > 0 ? fiatC / volC : 0;
+            const tV = volV > 0 ? fiatV / volV : 0;
+            document.getElementById('display-buy-avg').innerText = tC.toFixed(2);
+            document.getElementById('display-sell-avg').innerText = tV.toFixed(2);
+            
+            const elM = document.getElementById('display-margin');
+            if (tC > 0 && tV > 0) {
+                const margen = ((tV - tC) / tC) * 100;
+                elM.innerText = (margen >= 0 ? '+' : '') + margen.toFixed(2) + "%";
+                elM.className = margen >= 0 ? "text-xs font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-400" : "text-xs font-bold px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400";
+            } else { elM.innerText = "0.00%"; }
+
+            actualizarGrafico(labelsG, dataG);
+        }
+
+        function actualizarGrafico(labels, data) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 250);
+            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.25)');
+            gradient.addColorStop(1, 'rgba(99, 102, 241, 0)');
+
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{ 
+                        data: data, 
+                        borderColor: '#818cf8', 
+                        borderWidth: 3,
+                        backgroundColor: gradient, 
+                        fill: true, 
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#fff'
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1e293b',
+                            titleColor: '#818cf8',
+                            bodyColor: '#fff',
+                            bodyFont: { family: 'Plus Jakarta Sans', weight: 'bold' },
+                            padding: 12,
+                            cornerRadius: 10,
+                            displayColors: false
+                        }
+                    }, 
+                    scales: { 
+                        x: { display: false }, 
+                        y: { 
+                            grid: { color: 'rgba(255,255,255,0.03)', drawBorder: false }, 
+                            ticks: { color: '#475569', font: { size: 10, weight: '600' } } 
+                        } 
+                    } 
+                }
+            });
+        }
+
+        // --- Persistencia y Exportación ---
+        window.exportarJSON = function() {
+            const datos = localStorage.getItem(DB_KEY);
+            if (!datos || datos === '[]') return alert("No hay datos para exportar");
+            const blob = new Blob([datos], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `P2P_Master_Backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+        };
+
+        window.importarJSON = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const json = JSON.parse(e.target.result);
+                    if (confirm("Se sobrescribirán todos los datos locales. ¿Deseas continuar?")) {
+                        localStorage.setItem(DB_KEY, JSON.stringify(json));
+                        cargarDatos();
+                    }
+                } catch (err) { alert("Archivo JSON no válido"); }
+            };
+            reader.readAsText(file);
+        };
+
+        window.borrar = function(id) {
+            if(confirm("¿Eliminar este registro permanentemente?")) {
+                let datos = JSON.parse(localStorage.getItem(DB_KEY)).filter(d => d.id !== id);
+                localStorage.setItem(DB_KEY, JSON.stringify(datos));
+                cargarDatos();
+            }
+        };
+
+        window.borrarTodo = function() {
+            if (confirm("¡ALERTA! Esto eliminará TODO el historial. Esta acción no se puede deshacer.")) {
+                localStorage.removeItem(DB_KEY);
+                location.reload();
+            }
+        };
+
+        window.exportarPDF = function() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4');
+            const regs = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+            
+            doc.setFontSize(18);
+            doc.setTextColor(99, 102, 241);
+            doc.text("P2P MASTER PRO - REPORTE DE OPERACIONES", 14, 20);
+            
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text(`Fecha de reporte: ${new Date().toLocaleString()}`, 14, 28);
+            
+            const data = regs.map(r => [
+                r.fecha, 
+                r.plataforma, 
+                r.pago,
+                r.tipo, 
+                r.cantidad.toFixed(2) + " USDT", 
+                r.fiat.toFixed(2), 
+                (r.fiat/r.cantidad).toFixed(2),
+                r.ejecucion
+            ]);
+
+            doc.autoTable({ 
+                startY: 35, 
+                head: [['Fecha', 'Plataforma', 'Pago', 'Tipo', 'USDT', 'Monto Fíat', 'Tasa', 'Ejecución']], 
+                body: data,
+                headStyles: { fillColor: [99, 102, 241], fontStyle: 'bold' },
+                alternateRowStyles: { fillColor: [245, 245, 245] },
+                margin: { top: 35 }
+            });
+            
+            doc.save(`Reporte_P2P_${new Date().toISOString().slice(0,10)}.pdf`);
+        };
+    </script>
+</body>
+</html>
